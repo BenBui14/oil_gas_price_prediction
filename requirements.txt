@@ -1,0 +1,11 @@
+streamlit
+yfinance
+pandas
+numpy
+requests
+scipy
+scikit-learn
+beautifulsoup4
+supabase
+# Tùy chọn: bỏ dấu # nếu muốn benchmark bằng CatBoost (nếu không code tự dùng scikit-learn)
+# catboost
