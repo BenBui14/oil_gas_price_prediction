@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PETROVISION VN — Hệ Thống Dự Báo & Phân Tích Năng Lượng Việt Nam</title>
+
+    <!-- Google Fonts: Be Vietnam Pro & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Be Vietnam Pro"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        obsidian: '#050811',
+                        terminal: '#0B1120',
+                        amberGold: '#F59E0B',
+                        emeraldNeon: '#10B981',
+                        roseCoral: '#F43F5E',
+                        cyanPulse: '#06B6D4',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* ==================== BIẾN THEME (OBSIDIAN DARK & PEARL LIGHT) ==================== */
+        :root {
+            --bg-main: #050811;
+            --bg-surface: rgba(13, 20, 36, 0.72);
+            --bg-surface-solid: #0D1424;
+            --bg-elevated: rgba(20, 31, 56, 0.78);
+            --border-subtle: rgba(255, 255, 255, 0.08);
+            --border-glow: rgba(245, 158, 11, 0.28);
+            --text-primary: #F8FAFC;
+            --text-secondary: #94A3B8;
+            --text-muted: #64748B;
+            --grid-line: rgba(148, 163, 184, 0.09);
+            --slider-track: rgba(148, 163, 184, 0.22);
+        }
+
+        html.light {
+            --bg-main: #F4F6FA;
+            --bg-surface: rgba(255, 255, 255, 0.88);
+            --bg-surface-solid: #FFFFFF;
+            --bg-elevated: rgba(241, 245, 249, 0.92);
+            --border-subtle: rgba(15, 23, 42, 0.09);
+            --border-glow: rgba(217, 119, 6, 0.35);
+            --text-primary: #0F172A;
+            --text-secondary: #475569;
+            --text-muted: #64748B;
+            --grid-line: rgba(15, 23, 42, 0.07);
+            --slider-track: rgba(15, 23, 42, 0.14);
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            transition: background-color 0.35s ease, color 0.35s ease;
+            overflow-x: hidden;
+        }
+
+        /* ==================== GLASSMORPHISM & VIỀN ÁNH KIM ==================== */
+        .glass-panel {
+            background: var(--bg-surface);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid var(--border-subtle);
+            box-shadow: 0 12px 40px -12px rgba(0, 0, 0, 0.45);
+            transition: border-color 0.25s ease, transform 0.25s ease, background-color 0.35s ease, box-shadow 0.25s ease;
+        }
+
+        html.light .glass-panel {
+            box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.08);
+        }
+
+        .glass-panel-hover:hover {
+            border-color: var(--border-glow);
+            transform: translateY(-2px);
+        }
+
+        .metallic-border {
+            position: relative;
+        }
+        .metallic-border::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            padding: 1px;
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.35), rgba(6, 182, 212, 0.2), rgba(255, 255, 255, 0.04));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+
+        /* ==================== TICKER TÀI CHÍNH CHẠY NGANG ==================== */
+        .ticker-wrap {
+            overflow: hidden;
+            white-space: nowrap;
+            position: relative;
+        }
+        .ticker-track {
+            display: inline-flex;
+            align-items: center;
+            animation: ticker-scroll 38s linear infinite;
+            will-change: transform;
+        }
+        .ticker-wrap:hover .ticker-track {
+            animation-play-state: paused;
+        }
+        @keyframes ticker-scroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        /* ==================== ĐỒNG HỒ KỸ THUẬT SỐ PHÁT SÁNG ==================== */
+        .digital-digit {
+            background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(5, 8, 17, 0.96) 100%);
+            border: 1px solid rgba(6, 182, 212, 0.28);
+            box-shadow: 0 0 18px -4px rgba(6, 182, 212, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+        html.light .digital-digit {
+            background: linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 100%);
+            border: 1px solid rgba(15, 23, 42, 0.14);
+            box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.1);
+        }
+
+        /* ==================== THANH TRƯỢT CAO CẤP (CUSTOM RANGE) ==================== */
+        input[type="range"].pro-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 999px;
+            background: var(--slider-track);
+            outline: none;
+            cursor: pointer;
+        }
+        input[type="range"].pro-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #F59E0B, #FBBF24);
+            border: 2px solid #050811;
+            box-shadow: 0 0 12px rgba(245, 158, 11, 0.65);
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        input[type="range"].pro-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.16);
+            box-shadow: 0 0 18px rgba(245, 158, 11, 0.9);
+        }
+        input[type="range"].pro-slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #F59E0B, #FBBF24);
+            border: 2px solid #050811;
+            box-shadow: 0 0 12px rgba(245, 158, 11, 0.65);
+            cursor: pointer;
+        }
+
+        /* ==================== KIM ĐỒNG HỒ GAUGE XOAY MƯỢT ==================== */
+        #gauge-needle {
+            transform-origin: 150px 145px;
+            transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* ==================== TOAST NOTIFICATION ==================== */
+        .toast-enter {
+            animation: toastIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateY(20px) scale(0.96); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* Scrollbar tinh tế */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(245, 158, 11, 0.5); }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-amber-500/30 selection:text-amber-300">
+
+    <!-- ==================== 1. THANH TICKER TÀI CHÍNH CHẠY NGANG ==================== -->
+    <div class="w-full bg-[#03050C] dark:bg-[#03050C] border-b border-white/10 text-xs py-2 z-50 relative">
+        <div class="ticker-wrap">
+            <div class="ticker-track font-mono" id="ticker-track">
+                <!-- Nội dung Ticker được nhân đôi bằng JS để chạy vô hạn mượt mà -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 2. THANH ĐIỀU HƯỚNG EXECUTIVE TERMINAL ==================== -->
+    <header class="sticky top-0 z-40 glass-panel border-x-0 border-t-0">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+            <div class="flex items-center justify-between gap-4">
+                <!-- Thương hiệu PETROVISION VN -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 via-amber-400 to-cyan-400 p-[1.5px] shadow-lg shadow-amber-500/20 shrink-0">
+                        <div class="w-full h-full rounded-[10px] bg-[#070B16] flex items-center justify-center">
+                            <i data-lucide="flame" class="w-5 h-5 text-amber-400"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-base sm:text-lg font-extrabold tracking-tight">
+                                PETROVISION <span class="text-amber-500">VN</span>
+                            </span>
+                            <span class="hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+                                LIVE TERMINAL
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-[var(--text-secondary)] hidden sm:block">
+                            Hệ Thống Dự Báo & Phân Tích Năng Lượng Việt Nam
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Menu nhanh trên Desktop -->
+                <nav class="hidden lg:flex items-center gap-6 text-xs font-semibold text-[var(--text-secondary)]">
+                    <a href="#hero-section" class="hover:text-amber-500 transition-colors">Trung Tâm Dự Báo</a>
+                    <a href="#fuel-grid-section" class="hover:text-amber-500 transition-colors">Bảng Giá 4 Mặt Hàng</a>
+                    <a href="#lab-section" class="hover:text-amber-500 transition-colors">Mô Phỏng & Biểu Đồ</a>
+                    <a href="#structure-calc-section" class="hover:text-amber-500 transition-colors">Cơ Cấu & Tính Tiền</a>
+                    <a href="#backtest-section" class="hover:text-amber-500 transition-colors">Minh Bạch Sai Số</a>
+                </nav>
+
+                <!-- Nút Chuyển Theme & Cảnh báo -->
+                <div class="flex items-center gap-2.5">
+                    <button id="theme-toggle" type="button" onclick="toggleTheme()" class="p-2.5 rounded-xl glass-panel hover:border-amber-500/50 transition-all flex items-center gap-2 text-xs font-semibold" title="Chuyển chế độ Sáng / Tối">
+                        <i id="theme-icon-sun" data-lucide="sun" class="w-4 h-4 text-amber-400 hidden"></i>
+                        <i id="theme-icon-moon" data-lucide="moon" class="w-4 h-4 text-cyan-400"></i>
+                        <span id="theme-label" class="hidden sm:inline">Obsidian</span>
+                    </button>
+                    <a href="#subscribe-section" class="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-xs shadow-lg shadow-amber-500/20 transition-all flex items-center gap-1.5">
+                        <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i>
+                        <span>Nhận Cảnh Báo</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== 3. KHỐI HERO — TRUNG TÂM ĐIỀU HÀNH KỲ DỰ BÁO ==================== -->
+    <section id="hero-section" class="relative overflow-hidden border-b border-[var(--border-subtle)]">
+        <!-- Nền Canvas HTML5 Sóng Năng Lượng & Hạt Ánh Sáng -->
+        <canvas id="hero-canvas" class="absolute inset-0 w-full h-full pointer-events-none opacity-80"></canvas>
+
+        <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+            <!-- Thanh điều khiển nhanh trên cùng của Hero -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-7">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/25 mb-2.5">
+                        <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+                        <span>MÔ HÌNH AI + CÔNG THỨC GIÁ CƠ SỞ LIÊN BỘ</span>
+                    </div>
+                    <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+                        Trung Tâm Điều Hành <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-amber-300 to-cyan-400">Dự Báo Giá Xăng Dầu</span>
+                    </h1>
+                </div>
+
+                <!-- Đồng hồ đếm ngược đến 15:00 Thứ Năm gần nhất -->
+                <div class="glass-panel rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3.5 self-start md:self-auto">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+                        <div>
+                            <span class="block text-[10px] font-mono uppercase tracking-wider text-[var(--text-secondary)]">Kỳ điều hành kế tiếp</span>
+                            <span id="next-thu-date" class="text-xs font-bold text-amber-400 font-mono">15:00 Thứ Năm</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 font-mono">
+                        <div class="digital-digit rounded-xl px-2.5 py-1.5 text-center min-w-[46px]">
+                            <span id="cd-days" class="text-lg sm:text-xl font-extrabold text-cyan-400 block leading-none">00</span>
+                            <span class="text-[9px] uppercase text-[var(--text-muted)] font-sans">Ngày</span>
+                        </div>
+                        <span class="text-amber-500 font-bold">:</span>
+                        <div class="digital-digit rounded-xl px-2.5 py-1.5 text-center min-w-[46px]">
+                            <span id="cd-hours" class="text-lg sm:text-xl font-extrabold block leading-none">00</span>
+                            <span class="text-[9px] uppercase text-[var(--text-muted)] font-sans">Giờ</span>
+                        </div>
+                        <span class="text-amber-500 font-bold">:</span>
+                        <div class="digital-digit rounded-xl px-2.5 py-1.5 text-center min-w-[46px]">
+                            <span id="cd-mins" class="text-lg sm:text-xl font-extrabold block leading-none">00</span>
+                            <span class="text-[9px] uppercase text-[var(--text-muted)] font-sans">Phút</span>
+                        </div>
+                        <span class="text-amber-500 font-bold">:</span>
+                        <div class="digital-digit rounded-xl px-2.5 py-1.5 text-center min-w-[46px]">
+                            <span id="cd-secs" class="text-lg sm:text-xl font-extrabold text-amber-400 block leading-none">00</span>
+                            <span class="text-[9px] uppercase text-[var(--text-muted)] font-sans">Giây</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lưới Hero 2 cột: Đồng hồ Gauge bán nguyệt + Thẻ Khuyến nghị thông minh -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                <!-- Cột trái (5 cột): Đồng hồ đo xu hướng thị trường SVG Gauge -->
+                <div class="lg:col-span-5 glass-panel metallic-border rounded-3xl p-6 flex flex-col items-center justify-between relative">
+                    <div class="w-full flex items-center justify-between mb-2">
+                        <span class="text-xs font-mono font-bold uppercase tracking-wider text-[var(--text-secondary)]">Chỉ Báo Xu Hướng Thị Trường</span>
+                        <span id="gauge-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30">TĂNG NHẸ</span>
+                    </div>
+
+                    <!-- SVG Gauge Bán Nguyệt -->
+                    <div class="w-full max-w-[320px] my-1 relative">
+                        <svg viewBox="0 0 300 175" class="w-full h-auto overflow-visible">
+                            <defs>
+                                <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" stop-color="#10B981" />
+                                    <stop offset="35%" stop-color="#06B6D4" />
+                                    <stop offset="50%" stop-color="#94A3B8" />
+                                    <stop offset="70%" stop-color="#F59E0B" />
+                                    <stop offset="100%" stop-color="#F43F5E" />
+                                </linearGradient>
+                                <filter id="glowNeedle" x="-30%" y="-30%" width="160%" height="160%">
+                                    <feGaussianBlur stdDeviation="3.5" result="blur" />
+                                    <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                                </filter>
+                            </defs>
+
+                            <!-- Vòng nền mờ -->
+                            <path d="M 30 145 A 120 120 0 0 1 270 145" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="18" stroke-linecap="round" />
+                            <!-- Vòng màu gradient chính -->
+                            <path d="M 30 145 A 120 120 0 0 1 270 145" fill="none" stroke="url(#gaugeGrad)" stroke-width="14" stroke-linecap="round" />
+
+                            <!-- Vạch chia độ -->
+                            <g stroke="rgba(255,255,255,0.28)" stroke-width="1.5">
+                                <line x1="30" y1="145" x2="42" y2="145" />
+                                <line x1="65" y1="60" x2="74" y2="69" />
+                                <line x1="150" y1="25" x2="150" y2="38" />
+                                <line x1="235" y1="60" x2="226" y2="69" />
+                                <line x1="270" y1="145" x2="258" y2="145" />
+                            </g>
+
+                            <!-- Nhãn hai đầu -->
+                            <text x="18" y="168" fill="#10B981" font-size="10" font-weight="700" font-family="Be Vietnam Pro">GIẢM MẠNH</text>
+                            <text x="150" y="16" fill="#94A3B8" font-size="9.5" font-weight="600" text-anchor="middle" font-family="Be Vietnam Pro">TRUNG LẬP</text>
+                            <text x="282" y="168" fill="#F43F5E" font-size="10" font-weight="700" text-anchor="end" font-family="Be Vietnam Pro">TĂNG MẠNH</text>
+
+                            <!-- Kim xoay phát sáng -->
+                            <g id="gauge-needle" style="transform: rotate(25deg);" filter="url(#glowNeedle)">
+                                <polygon points="150,42 145,145 155,145" fill="#F59E0B" />
+                                <circle cx="150" cy="145" r="9" fill="#0B1120" stroke="#F59E0B" stroke-width="3" />
+                            </g>
+                        </svg>
+                    </div>
+
+                    <div class="text-center mt-1">
+                        <div class="text-xs text-[var(--text-secondary)]">Dự báo trọng tâm (Xăng RON95-III)</div>
+                        <div id="gauge-value" class="text-2xl sm:text-3xl font-mono font-extrabold text-rose-400 mt-0.5">+380 đ/lít</div>
+                    </div>
+                </div>
+
+                <!-- Cột phải (7 cột): Thẻ Khuyến Nghị Thông Minh & Bộ Điều Khiển Vùng / Quỹ BOG -->
+                <div id="verdict-panel" class="lg:col-span-7 glass-panel metallic-border rounded-3xl p-6 sm:p-7 flex flex-col justify-between gap-6">
+                    <div>
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                            <div class="flex items-center gap-2.5">
+                                <div id="verdict-icon-box" class="w-11 h-11 rounded-2xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400 shadow-lg shadow-rose-500/15">
+                                    <i id="verdict-lucide" data-lucide="trending-up" class="w-6 h-6"></i>
+                                </div>
+                                <div>
+                                    <span class="block text-[11px] font-mono uppercase tracking-wider text-[var(--text-secondary)]">Khuyến nghị hành động</span>
+                                    <span id="verdict-confidence" class="text-xs font-mono font-bold text-cyan-400">Độ tin cậy mô hình: 91.4%</span>
+                                </div>
+                            </div>
+
+                            <!-- Chuyển đổi Vùng 1 / Vùng 2 -->
+                            <div class="inline-flex p-1 rounded-xl bg-black/25 dark:bg-black/40 border border-[var(--border-subtle)]">
+                                <button id="btn-zone-1" type="button" onclick="setZone(1)" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-amber-500 text-slate-950 shadow">
+                                    Vùng 1 (Nội thành)
+                                </button>
+                                <button id="btn-zone-2" type="button" onclick="setZone(2)" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+                                    Vùng 2 (+2%)
+                                </button>
+                            </div>
+                        </div>
+
+                        <h2 id="verdict-headline" class="text-xl sm:text-3xl font-extrabold tracking-tight text-rose-400 leading-snug">
+                            NÊN ĐỔ ĐẦY BÌNH TRƯỚC 15H THỨ NĂM
+                        </h2>
+                        <p id="verdict-subtext" class="text-sm sm:text-base text-[var(--text-secondary)] mt-2 leading-relaxed">
+                            Giá xăng thành phẩm thế giới đang duy trì đà tăng. Dự kiến Xăng RON95-III tăng khoảng <strong class="text-rose-400 font-mono">+380 đ/lít</strong>. Đổ đầy bình sớm giúp tối ưu chi phí nhiên liệu.
+                        </p>
+                    </div>
+
+                    <!-- Bộ chọn 3 kịch bản Quỹ Bình Ổn Giá (BOG) -->
+                    <div class="pt-4 border-t border-[var(--border-subtle)]">
+                        <div class="flex items-center justify-between mb-2.5">
+                            <span class="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5">
+                                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-amber-400"></i>
+                                Kịch bản Quỹ Bình Ổn Giá (BOG)
+                            </span>
+                            <span class="text-[11px] text-[var(--text-muted)]">Tác động trực tiếp lên giá dự báo</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <button type="button" data-bog="0" onclick="setBog(0)" class="bog-btn px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-all bg-amber-500/20 border-amber-500/60 text-amber-300 shadow-sm">
+                                Không tác động (0đ)
+                            </button>
+                            <button type="button" data-bog="-200" onclick="setBog(-200)" class="bog-btn px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-all border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-emerald-500/40">
+                                Chi quỹ bình ổn (-200đ)
+                            </button>
+                            <button type="button" data-bog="200" onclick="setBog(200)" class="bog-btn px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-all border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-rose-500/40">
+                                Trích lập quỹ (+200đ)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== NỘI DUNG CHÍNH ==================== -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-10">
+
+        <!-- ==================== 4. LƯỚI 4 THẺ GIÁ NHIÊN LIỆU CAO CẤP ==================== -->
+        <section id="fuel-grid-section">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-5">
+                <div>
+                    <span class="text-xs font-mono font-bold uppercase tracking-widest text-amber-500">01 // BẢNG GIÁ DỰ BÁO</span>
+                    <h2 class="text-xl sm:text-2xl font-extrabold mt-0.5">4 Mặt Hàng Nhiên Liệu Chủ Lực</h2>
+                </div>
+                <p class="text-xs text-[var(--text-secondary)] font-mono">Đơn vị: VNĐ/lít (đã gồm VAT) • Sparkline 7 kỳ gần nhất</p>
+            </div>
+
+            <div id="fuel-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <!-- Render tự động bằng JS -->
+            </div>
+        </section>
+
+        <!-- ==================== 5. PHÒNG THÍ NGHIỆM MÔ PHỎNG & BIỂU ĐỒ 2 CỘT ==================== -->
+        <section id="lab-section">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-5">
+                <div>
+                    <span class="text-xs font-mono font-bold uppercase tracking-widest text-cyan-400">02 // PHÒNG THÍ NGHIỆM PHÂN TÍCH</span>
+                    <h2 class="text-xl sm:text-2xl font-extrabold mt-0.5">Tương Quan Thị Trường & Giả Lập Kịch Bản (What-If)</h2>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Cột trái (7 cột): Biểu đồ tương quan 2 trục Chart.js -->
+                <div class="lg:col-span-7 glass-panel rounded-3xl p-5 sm:p-6 flex flex-col">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                        <!-- Chọn mặt hàng hiển thị trên biểu đồ -->
+                        <div class="inline-flex p-1 rounded-xl bg-black/20 border border-[var(--border-subtle)] self-start">
+                            <button type="button" data-cf="RON95-III" onclick="setChartFuel('RON95-III')" class="cf-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition-all">RON95-III</button>
+                            <button type="button" data-cf="E5RON92" onclick="setChartFuel('E5RON92')" class="cf-btn px-3 py-1.5 rounded-lg text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all">E5RON92</button>
+                            <button type="button" data-cf="DO 0.05S" onclick="setChartFuel('DO 0.05S')" class="cf-btn px-3 py-1.5 rounded-lg text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all">DO 0.05S</button>
+                        </div>
+
+                        <!-- Chọn khung thời gian -->
+                        <div class="inline-flex p-1 rounded-xl bg-black/20 border border-[var(--border-subtle)] self-start sm:self-auto">
+                            <button type="button" data-tf="1m" onclick="setTimeframe('1m')" class="tf-btn px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition-all">1T</button>
+                            <button type="button" data-tf="3m" onclick="setTimeframe('3m')" class="tf-btn px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold text-[var(--text-secondary)] transition-all">3T</button>
+                            <button type="button" data-tf="6m" onclick="setTimeframe('6m')" class="tf-btn px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold text-[var(--text-secondary)] transition-all">6T</button>
+                            <button type="button" data-tf="1y" onclick="setTimeframe('1y')" class="tf-btn px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold text-[var(--text-secondary)] transition-all">1N</button>
+                        </div>
+                    </div>
+
+                    <div class="relative flex-1 min-h-[310px] sm:min-h-[360px] w-full">
+                        <canvas id="correlationChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Cột phải (5 cột): Bộ Giả Lập Kịch Bản Thị Trường (What-If Simulator) -->
+                <div class="lg:col-span-5 glass-panel rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-base font-bold flex items-center gap-2">
+                                <i data-lucide="sliders-horizontal" class="w-4 h-4 text-amber-400"></i>
+                                Bộ Giả Lập Kịch Bản Thị Trường
+                            </h3>
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">REALTIME</span>
+                        </div>
+
+                        <!-- 4 Nút kịch bản nhanh -->
+                        <div class="grid grid-cols-2 gap-2 mb-5">
+                            <button type="button" onclick="applyScenario('real')" class="scenario-btn text-left p-2.5 rounded-xl border border-amber-500/50 bg-amber-500/10 hover:bg-amber-500/20 transition-all">
+                                <span class="block text-xs font-bold text-amber-400">Thị trường thực tế</span>
+                                <span class="text-[10px] text-[var(--text-secondary)] font-mono">Xăng +2.6% • FX 25,450</span>
+                            </button>
+                            <button type="button" onclick="applyScenario('geopolitics')" class="scenario-btn text-left p-2.5 rounded-xl border border-[var(--border-subtle)] hover:border-rose-500/50 hover:bg-rose-500/10 transition-all">
+                                <span class="block text-xs font-bold text-rose-400">Địa chính trị (+8%)</span>
+                                <span class="text-[10px] text-[var(--text-secondary)] font-mono">Căng thẳng Trung Đông</span>
+                            </button>
+                            <button type="button" onclick="applyScenario('opec')" class="scenario-btn text-left p-2.5 rounded-xl border border-[var(--border-subtle)] hover:border-emerald-500/50 hover:bg-emerald-500/10 transition-all">
+                                <span class="block text-xs font-bold text-emerald-400">OPEC+ tăng sản lượng</span>
+                                <span class="text-[10px] text-[var(--text-secondary)] font-mono">Giá dầu giảm sâu (-7%)</span>
+                            </button>
+                            <button type="button" onclick="applyScenario('fx')" class="scenario-btn text-left p-2.5 rounded-xl border border-[var(--border-subtle)] hover:border-cyan-500/50 hover:bg-cyan-500/10 transition-all">
+                                <span class="block text-xs font-bold text-cyan-400">Tỷ giá USD tăng nóng</span>
+                                <span class="text-[10px] text-[var(--text-secondary)] font-mono">USD/VND chạm 26,350đ</span>
+                            </button>
+                        </div>
+
+                        <!-- 3 Thanh trượt chuyên nghiệp -->
+                        <div class="space-y-4">
+                            <div class="p-3.5 rounded-2xl bg-black/15 border border-[var(--border-subtle)]">
+                                <div class="flex justify-between items-center mb-2">
+                                    <label for="slider-gas" class="text-xs font-semibold text-[var(--text-secondary)]">Biến động Xăng thế giới (Platts/RBOB)</label>
+                                    <span id="val-gas" class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-rose-500/15 text-rose-400">+2.6%</span>
+                                </div>
+                                <input id="slider-gas" type="range" min="-12" max="12" step="0.1" value="2.6" class="pro-slider">
+                                <div class="flex justify-between text-[10px] font-mono text-[var(--text-muted)] mt-1">
+                                    <span>-12%</span><span>0%</span><span>+12%</span>
+                                </div>
+                            </div>
+
+                            <div class="p-3.5 rounded-2xl bg-black/15 border border-[var(--border-subtle)]">
+                                <div class="flex justify-between items-center mb-2">
+                                    <label for="slider-oil" class="text-xs font-semibold text-[var(--text-secondary)]">Biến động Dầu thế giới (Gasoil/DO)</label>
+                                    <span id="val-oil" class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-rose-500/15 text-rose-400">+1.9%</span>
+                                </div>
+                                <input id="slider-oil" type="range" min="-12" max="12" step="0.1" value="1.9" class="pro-slider">
+                                <div class="flex justify-between text-[10px] font-mono text-[var(--text-muted)] mt-1">
+                                    <span>-12%</span><span>0%</span><span>+12%</span>
+                                </div>
+                            </div>
+
+                            <div class="p-3.5 rounded-2xl bg-black/15 border border-[var(--border-subtle)]">
+                                <div class="flex justify-between items-center mb-2">
+                                    <label for="slider-fx" class="text-xs font-semibold text-[var(--text-secondary)]">Tỷ giá USD/VND (Vietcombank)</label>
+                                    <span id="val-fx" class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-400">25,450 đ</span>
+                                </div>
+                                <input id="slider-fx" type="range" min="24500" max="26500" step="50" value="25450" class="pro-slider">
+                                <div class="flex justify-between text-[10px] font-mono text-[var(--text-muted)] mt-1">
+                                    <span>24,500đ</span><span>25,500đ</span><span>26,500đ</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p class="text-[11px] text-[var(--text-muted)] mt-4 pt-3 border-t border-[var(--border-subtle)] flex items-center gap-1.5">
+                        <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
+                        Mọi thay đổi đồng bộ tức thì tới Đồng hồ Gauge, 4 thẻ giá, Biểu đồ và Máy tính tiền xăng.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 6. CƠ CẤU 1 LÍT XĂNG & CÔNG CỤ TÍNH CHI PHÍ ==================== -->
+        <section id="structure-calc-section" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Cột trái (5 cột): Biểu đồ Doughnut Cơ Cấu 1 Lít Xăng -->
+            <div class="lg:col-span-5 glass-panel rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <div>
+                            <span class="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-500">03 // BÓC TÁCH GIÁ</span>
+                            <h3 class="text-lg font-extrabold mt-0.5">Cơ Cấu 1 Lít Nhiên Liệu</h3>
+                        </div>
+                        <select id="structure-fuel-select" onchange="renderStructureChart()" class="rounded-xl bg-black/25 border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-bold text-amber-400 focus:outline-none focus:border-amber-500">
+                            <option value="RON95-III" class="bg-slate-900">Xăng RON95-III</option>
+                            <option value="E5RON92" class="bg-slate-900">Xăng E5RON92</option>
+                            <option value="DO 0.05S" class="bg-slate-900">Dầu DO 0.05S</option>
+                            <option value="Dầu Hỏa" class="bg-slate-900">Dầu Hỏa</option>
+                        </select>
+                    </div>
+
+                    <div class="relative h-[220px] w-full flex items-center justify-center my-2">
+                        <canvas id="structureChart"></canvas>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                            <span class="text-[10px] font-mono uppercase text-[var(--text-secondary)]">Giá dự kiến</span>
+                            <span id="structure-center-price" class="text-lg font-mono font-extrabold text-amber-400">20,980 đ</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Danh sách chi tiết từng cấu phần -->
+                <div id="structure-breakdown-list" class="space-y-2 mt-4 pt-4 border-t border-[var(--border-subtle)] text-xs">
+                    <!-- Render tự động bằng JS -->
+                </div>
+            </div>
+
+            <!-- Cột phải (7 cột): Công Cụ Tính Chi Phí Đổ Xăng & Chênh Lệch Thông Minh -->
+            <div class="lg:col-span-7 glass-panel rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+                <div>
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                        <div>
+                            <span class="text-[10px] font-mono font-bold uppercase tracking-widest text-emerald-400">04 // MÁY TÍNH THÔNG MINH</span>
+                            <h3 class="text-lg font-extrabold mt-0.5">Tính Chi Phí Đổ Xăng & Chênh Lệch</h3>
+                        </div>
+
+                        <div class="inline-flex p-1 rounded-xl bg-black/20 border border-[var(--border-subtle)] self-start">
+                            <button id="tab-tank" type="button" onclick="switchCalcMode('tank')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition-all">Theo bình xe</button>
+                            <button id="tab-trip" type="button" onclick="switchCalcMode('trip')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-[var(--text-secondary)] transition-all">Theo quãng đường</button>
+                        </div>
+                    </div>
+
+                    <!-- Chọn loại nhiên liệu -->
+                    <div class="mb-4">
+                        <label for="calc-fuel" class="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">Chọn loại nhiên liệu sử dụng</label>
+                        <select id="calc-fuel" onchange="updateCalculator()" class="w-full rounded-xl bg-black/20 border border-[var(--border-subtle)] px-4 py-2.5 text-sm font-bold focus:outline-none focus:border-amber-500">
+                            <option value="RON95-III" class="bg-slate-900">Xăng RON95-III</option>
+                            <option value="E5RON92" class="bg-slate-900">Xăng E5RON92</option>
+                            <option value="DO 0.05S" class="bg-slate-900">Dầu Điêzen 0.05S</option>
+                            <option value="Dầu Hỏa" class="bg-slate-900">Dầu Hỏa</option>
+                        </select>
+                    </div>
+
+                    <!-- Chế độ 1: Theo dung tích bình xe -->
+                    <div id="calc-panel-tank" class="space-y-4">
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                            <button type="button" onclick="setVehiclePreset(4.5, this)" class="veh-btn p-2.5 rounded-xl border border-[var(--border-subtle)] hover:border-amber-500/50 text-center transition-all">
+                                <span class="block text-xs font-bold">Xe máy số</span>
+                                <span class="text-[11px] font-mono text-amber-400">4.5 L</span>
+                            </button>
+                            <button type="button" onclick="setVehiclePreset(7.5, this)" class="veh-btn p-2.5 rounded-xl border border-[var(--border-subtle)] hover:border-amber-500/50 text-center transition-all">
+                                <span class="block text-xs font-bold">Xe tay ga</span>
+                                <span class="text-[11px] font-mono text-amber-400">7.5 L</span>
+                            </button>
+                            <button type="button" onclick="setVehiclePreset(45, this)" class="veh-btn p-2.5 rounded-xl border border-amber-500 bg-amber-500/15 text-center transition-all">
+                                <span class="block text-xs font-bold">Sedan</span>
+                                <span class="text-[11px] font-mono text-amber-400">45 L</span>
+                            </button>
+                            <button type="button" onclick="setVehiclePreset(70, this)" class="veh-btn p-2.5 rounded-xl border border-[var(--border-subtle)] hover:border-amber-500/50 text-center transition-all">
+                                <span class="block text-xs font-bold">SUV/Bán tải</span>
+                                <span class="text-[11px] font-mono text-amber-400">70 L</span>
+                            </button>
+                            <button type="button" onclick="setVehiclePreset(150, this)" class="veh-btn p-2.5 rounded-xl border border-[var(--border-subtle)] hover:border-amber-500/50 text-center transition-all col-span-2 sm:col-span-1">
+                                <span class="block text-xs font-bold">Xe tải</span>
+                                <span class="text-[11px] font-mono text-amber-400">150 L</span>
+                            </button>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-black/15 border border-[var(--border-subtle)]">
+                            <div class="flex justify-between items-center mb-2">
+                                <label for="calc-liters" class="text-xs font-semibold text-[var(--text-secondary)]">Tùy chỉnh dung tích cần đổ</label>
+                                <span id="calc-liters-display" class="font-mono text-base font-extrabold text-amber-400">45.0 lít</span>
+                            </div>
+                            <input id="calc-liters" type="range" min="1" max="200" step="0.5" value="45" oninput="updateCalculator()" class="pro-slider">
+                        </div>
+                    </div>
+
+                    <!-- Chế độ 2: Theo quãng đường -->
+                    <div id="calc-panel-trip" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="p-4 rounded-2xl bg-black/15 border border-[var(--border-subtle)]">
+                            <label for="calc-km" class="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">Quãng đường di chuyển (km)</label>
+                            <input id="calc-km" type="number" min="1" max="20000" value="350" oninput="updateCalculator()" class="w-full rounded-xl bg-black/25 border border-[var(--border-subtle)] px-3.5 py-2 text-base font-mono font-bold focus:outline-none focus:border-amber-500">
+                        </div>
+                        <div class="p-4 rounded-2xl bg-black/15 border border-[var(--border-subtle)]">
+                            <label for="calc-rate" class="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">Mức tiêu hao (Lít / 100km)</label>
+                            <input id="calc-rate" type="number" min="0.5" max="60" step="0.1" value="7.2" oninput="updateCalculator()" class="w-full rounded-xl bg-black/25 border border-[var(--border-subtle)] px-3.5 py-2 text-base font-mono font-bold focus:outline-none focus:border-amber-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3 Thẻ kết quả so sánh trực quan -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mt-6">
+                    <div class="p-4 rounded-2xl bg-black/20 border border-[var(--border-subtle)]">
+                        <span class="block text-[11px] font-mono text-[var(--text-secondary)]">ĐỔ HÔM NAY</span>
+                        <span id="res-cost-now" class="block text-xl font-mono font-extrabold mt-1">0 đ</span>
+                        <span id="res-liters-note" class="text-[11px] text-[var(--text-muted)] font-mono">45.0 lít</span>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-black/20 border border-[var(--border-subtle)]">
+                        <span class="block text-[11px] font-mono text-[var(--text-secondary)]">SAU 15H THỨ NĂM</span>
+                        <span id="res-cost-next" class="block text-xl font-mono font-extrabold mt-1">0 đ</span>
+                        <span class="text-[11px] text-[var(--text-muted)] font-mono">Theo giá dự báo</span>
+                    </div>
+                    <div id="res-diff-card" class="p-4 rounded-2xl bg-rose-500/15 border border-rose-500/40">
+                        <span id="res-diff-title" class="block text-[11px] font-mono text-rose-400 font-bold">CHÊNH LỆCH</span>
+                        <span id="res-cost-diff" class="block text-xl font-mono font-extrabold text-rose-400 mt-1">+0 đ</span>
+                        <span id="res-diff-hint" class="text-[11px] text-rose-300/80">Nên đổ sớm hơn</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 7. BẢNG MINH BẠCH ĐỘ CHÍNH XÁC (BACKTESTING LEDGER) ==================== -->
+        <section id="backtest-section" class="glass-panel rounded-3xl p-5 sm:p-7">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
+                <div>
+                    <span class="text-xs font-mono font-bold uppercase tracking-widest text-emerald-400">05 // BACKTESTING LEDGER</span>
+                    <h2 class="text-xl sm:text-2xl font-extrabold mt-0.5">Minh Bạch Độ Chính Xác: Dự Báo vs. Thực Tế</h2>
+                    <p class="text-xs sm:text-sm text-[var(--text-secondary)] mt-1">Đối chiếu tự động kết quả dự báo chốt lúc 08:00 sáng Thứ Năm với công bố chính thức lúc 15:00 của Liên Bộ.</p>
+                </div>
+
+                <!-- 3 Thẻ thống kê hiệu suất mô hình -->
+                <div class="grid grid-cols-3 gap-3 shrink-0">
+                    <div class="px-4 py-3 rounded-2xl bg-black/20 border border-[var(--border-subtle)] text-center">
+                        <span class="block text-[10px] font-mono text-[var(--text-secondary)] uppercase">Sai số TB (MAE)</span>
+                        <span class="text-base sm:text-lg font-mono font-extrabold text-amber-400">±115 đ</span>
+                    </div>
+                    <div class="px-4 py-3 rounded-2xl bg-black/20 border border-[var(--border-subtle)] text-center">
+                        <span class="block text-[10px] font-mono text-[var(--text-secondary)] uppercase">Đúng chiều</span>
+                        <span class="text-base sm:text-lg font-mono font-extrabold text-emerald-400">92.8%</span>
+                    </div>
+                    <div class="px-4 py-3 rounded-2xl bg-black/20 border border-[var(--border-subtle)] text-center">
+                        <span class="block text-[10px] font-mono text-[var(--text-secondary)] uppercase">Kỳ kiểm thử</span>
+                        <span class="text-base sm:text-lg font-mono font-extrabold text-cyan-400">42 kỳ</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bảng 8 kỳ điều hành gần nhất -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[640px]">
+                    <thead>
+                        <tr class="border-b border-[var(--border-subtle)] text-[11px] font-mono uppercase text-[var(--text-secondary)]">
+                            <th class="py-3 px-4">Kỳ điều hành</th>
+                            <th class="py-3 px-4">Mặt hàng</th>
+                            <th class="py-3 px-4 text-right">Dự báo (08h)</th>
+                            <th class="py-3 px-4 text-right">Thực tế (15h)</th>
+                            <th class="py-3 px-4 text-right">Sai số</th>
+                            <th class="py-3 px-4 w-44">Độ chính xác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="backtest-tbody" class="divide-y divide-[var(--border-subtle)] text-sm font-mono">
+                        <!-- Render bằng JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ==================== 8. ĐĂNG KÝ NHẬN CẢNH BÁO SÁNG THỨ NĂM ==================== -->
+        <section id="subscribe-section" class="glass-panel metallic-border rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+            <div class="absolute -right-20 -bottom-20 w-72 h-72 bg-amber-500/15 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -left-20 -top-20 w-72 h-72 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+            <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                <div class="lg:col-span-6">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 mb-3">
+                        <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                        BẢN TIN ĐỘC QUYỀN 08:00 SÁNG THỨ NĂM
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold leading-tight">
+                        Nhận Cảnh Báo Giá Xăng Trước 7 Giờ Điều Chỉnh
+                    </h2>
+                    <p class="text-sm text-[var(--text-secondary)] mt-2">
+                        Hệ thống tự động gửi tóm tắt biến động Platts Singapore, tỷ giá và khuyến nghị đổ xăng qua Telegram Bot hoặc Email — hoàn toàn miễn phí.
+                    </p>
+                </div>
+
+                <div class="lg:col-span-6">
+                    <!-- Chọn kênh nhận tin -->
+                    <div class="flex gap-2 mb-3">
+                        <button type="button" id="ch-telegram" onclick="setChannel('telegram')" class="px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-cyan-500/20 text-cyan-300 border border-cyan-500/50 transition-all">
+                            <i data-lucide="bot" class="w-4 h-4"></i> Telegram Bot
+                        </button>
+                        <button type="button" id="ch-email" onclick="setChannel('email')" class="px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all">
+                            <i data-lucide="mail" class="w-4 h-4"></i> Email Bản Tin
+                        </button>
+                    </div>
+
+                    <form onsubmit="handleSubscribe(event)" class="flex flex-col sm:flex-row gap-2.5">
+                        <input id="sub-input" type="text" required placeholder="Nhập @username Telegram của bạn..." class="flex-1 px-4 py-3 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-sm focus:outline-none focus:border-amber-500">
+                        <button type="submit" class="px-6 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-extrabold text-sm shadow-lg shadow-amber-500/25 transition-all shrink-0">
+                            Kích Hoạt Cảnh Báo
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== FOOTER CHUYÊN NGHIỆP ==================== -->
+    <footer class="border-t border-[var(--border-subtle)] mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-5">
+            <div class="glass-panel rounded-2xl p-4 sm:p-5">
+                <p class="text-xs font-mono font-bold text-amber-500 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                    <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
+                    Miễn Trừ Trách Nhiệm (Disclaimer)
+                </p>
+                <p class="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+                    Toàn bộ số liệu dự báo trên <strong>PETROVISION VN</strong> được xây dựng từ mô hình phân tích dữ liệu năng lượng quốc tế (Platts Singapore, Brent, RBOB, Gasoil) kết hợp tỷ giá ngoại tệ và cấu trúc giá cơ sở. Nội dung chỉ mang tính chất tham khảo, hỗ trợ theo dõi thị trường và <strong>không thay thế</strong> văn bản điều hành giá bán lẻ xăng dầu chính thức của Liên Bộ Công Thương – Tài chính.
+                </p>
+            </div>
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[var(--text-muted)] font-mono">
+                <p>© 2026 PETROVISION VN — Executive Energy Intelligence Terminal.</p>
+                <p>Phiên bản v2.4 • Thiết kế tối ưu cho Desktop & Mobile</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ==================== VÙNG HIỂN THỊ TOAST NOTIFICATION ==================== -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none"></div>
+
+    <!-- ==================== LOGIC JAVASCRIPT ==================== -->
+    <script>
+        // ==================== 1. DỮ LIỆU GỐC & TRẠNG THÁI ====================
+        const BASE_FX = 25450;
+        const BASE_CIF_VND = 11600; // Giá CIF bình quân tham chiếu (VNĐ/lít)
+
+        const TICKER_ITEMS = [
+            { name: 'BRENT CRUDE', val: '$76.42/bbl', chg: '+1.85%', up: true },
+            { name: 'WTI CRUDE', val: '$72.90/bbl', chg: '+1.62%', up: true },
+            { name: 'PLATTS SG X95', val: '$88.35/bbl', chg: '+2.60%', up: true },
+            { name: 'PLATTS SG DO 0.05S', val: '$85.10/bbl', chg: '+1.90%', up: true },
+            { name: 'RBOB GASOLINE', val: '$2.18/gal', chg: '+2.45%', up: true },
+            { name: 'USD/VND (VCB)', val: '25,450 đ', chg: '+0.12%', up: true },
+            { name: 'DXY INDEX', val: '106.45', chg: '-0.24%', up: false },
+        ];
+
+        const FUELS = [
+            {
+                id: 'RON95-III', name: 'Xăng RON95-III', tag: 'Phổ biến nhất',
+                basePrice: 20600, factor: 1.24, type: 'gas',
+                envTax: 2000, specialTaxRate: 0.10, opCost: 1350,
+                spark: [20450, 19940, 20230, 20040, 20320, 20220, 20600]
+            },
+            {
+                id: 'E5RON92', name: 'Xăng E5RON92', tag: 'Sinh học 5%',
+                basePrice: 19850, factor: 1.15, type: 'gas',
+                envTax: 2000, specialTaxRate: 0.08, opCost: 1350,
+                spark: [19710, 19240, 19510, 19330, 19580, 19490, 19850]
+            },
+            {
+                id: 'DO 0.05S', name: 'Dầu Điêzen 0.05S', tag: 'Vận tải & Logistics',
+                basePrice: 18900, factor: 1.10, type: 'oil',
+                envTax: 1000, specialTaxRate: 0.00, opCost: 1300,
+                spark: [18620, 18350, 18590, 18410, 18720, 18650, 18900]
+            },
+            {
+                id: 'Dầu Hỏa', name: 'Dầu Hỏa', tag: 'Dân dụng & CN',
+                basePrice: 19150, factor: 1.08, type: 'oil',
+                envTax: 600, specialTaxRate: 0.00, opCost: 1250,
+                spark: [18900, 18610, 18820, 18690, 18960, 18890, 19150]
+            }
+        ];
+
+        const CHART_SERIES = {
+            '1m': {
+                labels: ['19/11', '26/11', '03/12', '10/12', '17/12', 'Dự báo 24/12'],
+                'RON95-III': [20450, 19940, 20230, 20040, 20600],
+                'E5RON92':   [19710, 19240, 19510, 19330, 19850],
+                'DO 0.05S':  [18620, 18350, 18590, 18410, 18900],
+                brent:       [73.2,  71.5,  72.8,  72.1,  74.4, 76.4]
+            },
+            '3m': {
+                labels: ['24/09', '08/10', '22/10', '05/11', '19/11', '03/12', '17/12', 'Dự báo 24/12'],
+                'RON95-III': [20890, 21150, 20720, 20310, 20450, 20230, 20600],
+                'E5RON92':   [20120, 20380, 19960, 19590, 19710, 19510, 19850],
+                'DO 0.05S':  [19100, 19340, 18920, 18540, 18620, 18590, 18900],
+                brent:       [75.8,  77.4,  74.9,  72.6,  73.2,  72.8,  74.4, 76.4]
+            },
+            '6m': {
+                labels: ['T07', 'T08', 'T09', 'T10', 'T11', '17/12', 'Dự báo 24/12'],
+                'RON95-III': [22150, 21420, 20890, 21150, 20450, 20600],
+                'E5RON92':   [21320, 20650, 20120, 20380, 19710, 19850],
+                'DO 0.05S':  [20210, 19680, 19100, 19340, 18620, 18900],
+                brent:       [82.5,  78.9,  75.8,  77.4,  73.2,  74.4, 76.4]
+            },
+            '1y': {
+                labels: ['T01', 'T03', 'T05', 'T07', 'T09', 'T11', '17/12', 'Dự báo 24/12'],
+                'RON95-III': [23100, 23850, 22920, 22150, 20890, 20450, 20600],
+                'E5RON92':   [22180, 22890, 22010, 21320, 20120, 19710, 19850],
+                'DO 0.05S':  [20850, 21420, 20680, 20210, 19100, 18620, 18900],
+                brent:       [83.1,  86.4,  84.0,  82.5,  75.8,  73.2,  74.4, 76.4]
+            }
+        };
+
+        const BACKTEST_DATA = [
+            { date: '17/12/2026', product: 'RON95-III', pred: +310, actual: +380 },
+            { date: '10/12/2026', product: 'RON95-III', pred: -260, actual: -190 },
+            { date: '03/12/2026', product: 'RON95-III', pred: +190, actual: +290 },
+            { date: '26/11/2026', product: 'RON95-III', pred: -420, actual: -510 },
+            { date: '19/11/2026', product: 'RON95-III', pred: +240, actual: +145 },
+            { date: '12/11/2026', product: 'DO 0.05S',  pred: -310, actual: -240 },
+            { date: '05/11/2026', product: 'RON95-III', pred: -180, actual: -110 },
+            { date: '29/10/2026', product: 'E5RON92',   pred: +450, actual: +520 },
+        ];
+
+        const state = {
+            theme: 'dark',
+            zone: 1,
+            bog: 0,
+            gasPct: 2.6,
+            oilPct: 1.9,
+            fx: 25450,
+            chartFuel: 'RON95-III',
+            timeframe: '1m',
+            calcMode: 'tank',
+            channel: 'telegram',
+            computed: {},
+            prevDisplayedPrices: {}
+        };
+
+        let correlationChart = null;
+        let structureChart = null;
+
+        // ==================== 2. TIỆN ÍCH ĐỊNH DẠNG ====================
+        const fmtVND = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(n)) + ' đ';
+        const fmtSigned = (n) => {
+            const r = Math.round(n);
+            return (r > 0 ? '+' : '') + new Intl.NumberFormat('vi-VN').format(r) + ' đ';
+        };
+
+        // Hiệu ứng nhảy số mượt cho giá dự báo
+        function animateNumber(el, from, to, duration = 380) {
+            if (!el) return;
+            const start = performance.now();
+            function step(now) {
+                const p = Math.min(1, (now - start) / duration);
+                const ease = 1 - Math.pow(1 - p, 3);
+                const val = Math.round(from + (to - from) * ease);
+                el.textContent = fmtVND(val);
+                if (p < 1) requestAnimationFrame(step);
+            }
+            requestAnimationFrame(step);
+        }
+
+        // ==================== 3. KHỞI TẠO TICKER & CANVAS HERO ====================
+        function initTicker() {
+            const html = TICKER_ITEMS.map(item => `
+                <span class="inline-flex items-center gap-2 mx-5 text-slate-300">
+                    <span class="font-bold text-white">${item.name}</span>
+                    <span class="text-amber-300 font-semibold">${item.val}</span>
+                    <span class="${item.up ? 'text-emerald-400' : 'text-rose-400'} font-semibold">
+                        ${item.up ? '▲' : '▼'} ${item.chg}
+                    </span>
+                    <span class="text-slate-700 ml-3">|</span>
+                </span>
+            `).join('');
+            // Nhân đôi để chạy vòng lặp liền mạch không giật
+            document.getElementById('ticker-track').innerHTML = html + html;
+        }
+
+        function initHeroCanvas() {
+            const canvas = document.getElementById('hero-canvas');
+            const ctx = canvas.getContext('2d');
+            let w, h, particles = [];
+
+            function resize() {
+                w = canvas.width = canvas.offsetWidth;
+                h = canvas.height = canvas.offsetHeight;
+                particles = Array.from({ length: 34 }, () => ({
+                    x: Math.random() * w,
+                    y: Math.random() * h,
+                    r: Math.random() * 1.8 + 0.6,
+                    vx: (Math.random() - 0.5) * 0.35,
+                    vy: (Math.random() - 0.5) * 0.35,
+                    c: Math.random() > 0.5 ? 'rgba(245, 158, 11, 0.55)' : 'rgba(6, 182, 212, 0.55)'
+                }));
+            }
+
+            let t = 0;
+            function draw() {
+                ctx.clearRect(0, 0, w, h);
+                t += 0.008;
+
+                const isLight = state.theme === 'light';
+                // Vẽ 2 dải sóng năng lượng mượt mà
+                for (let s = 0; s < 2; s++) {
+                    ctx.beginPath();
+                    for (let x = 0; x <= w; x += 18) {
+                        const y = h * (0.55 + s * 0.14) + Math.sin(x * 0.0045 + t + s * 2) * 28 + Math.cos(x * 0.002 - t) * 14;
+                        if (x === 0) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    }
+                    ctx.strokeStyle = s === 0
+                        ? (isLight ? 'rgba(245, 158, 11, 0.16)' : 'rgba(245, 158, 11, 0.18)')
+                        : (isLight ? 'rgba(6, 182, 212, 0.14)' : 'rgba(6, 182, 212, 0.16)');
+                    ctx.lineWidth = 1.6;
+                    ctx.stroke();
+                }
+
+                // Vẽ hạt ánh sáng
+                particles.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    if (p.x < 0) p.x = w;
+                    if (p.x > w) p.x = 0;
+                    if (p.y < 0) p.y = h;
+                    if (p.y > h) p.y = 0;
+
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fillStyle = p.c;
+                    ctx.fill();
+                });
+
+                requestAnimationFrame(draw);
+            }
+
+            window.addEventListener('resize', resize);
+            resize();
+            draw();
+        }
+
+        // ==================== 4. ĐỒNG HỒ ĐẾM NGƯỢC ĐẾN 15:00 THỨ NĂM ====================
+        function updateCountdown() {
+            const now = new Date();
+            const target = new Date(now);
+            let daysUntilThu = (4 - now.getDay() + 7) % 7;
+            if (daysUntilThu === 0 && now.getHours() >= 15) daysUntilThu = 7;
+            target.setDate(now.getDate() + daysUntilThu);
+            target.setHours(15, 0, 0, 0);
+
+            const dd = String(target.getDate()).padStart(2, '0');
+            const mm = String(target.getMonth() + 1).padStart(2, '0');
+            document.getElementById('next-thu-date').textContent = `15:00 Thứ Năm (${dd}/${mm})`;
+
+            const diff = Math.max(0, target - now);
+            document.getElementById('cd-days').textContent = String(Math.floor(diff / 86400000)).padStart(2, '0');
+            document.getElementById('cd-hours').textContent = String(Math.floor((diff / 3600000) % 24)).padStart(2, '0');
+            document.getElementById('cd-mins').textContent = String(Math.floor((diff / 60000) % 60)).padStart(2, '0');
+            document.getElementById('cd-secs').textContent = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
+        }
+
+        // ==================== 5. TÍNH TOÁN DỰ BÁO ====================
+        function computeAll() {
+            const zMul = state.zone === 2 ? 1.02 : 1.0;
+            const fxPct = ((state.fx - BASE_FX) / BASE_FX) * 100;
+
+            FUELS.forEach(f => {
+                const currentPrice = Math.round((f.basePrice * zMul) / 10) * 10;
+                const worldPct = f.type === 'gas' ? state.gasPct : state.oilPct;
+                const rawChange = (BASE_CIF_VND * ((worldPct + fxPct) / 100) * f.factor) + state.bog;
+                const predictedChange = Math.round(rawChange / 10) * 10;
+                const predictedPrice = currentPrice + predictedChange;
+                const changePct = (predictedChange / currentPrice) * 100;
+
+                state.computed[f.id] = {
+                    ...f,
+                    currentPrice,
+                    predictedChange,
+                    predictedPrice,
+                    changePct,
+                    lowBound: predictedPrice - 120,
+                    highBound: predictedPrice + 120
+                };
+            });
+        }
+
+        // ==================== 6. CẬP NHẬT GAUGE & THẺ KHUYẾN NGHỊ ====================
+        function renderHeroVerdict() {
+            const r95 = state.computed['RON95-III'];
+            const chg = r95.predictedChange;
+
+            // Xoay kim Gauge từ -88deg (giảm mạnh -1500đ) đến +88deg (tăng mạnh +1500đ)
+            const clamped = Math.max(-1500, Math.min(1500, chg));
+            const angle = (clamped / 1500) * 86;
+            document.getElementById('gauge-needle').style.transform = `rotate(${angle}deg)`;
+
+            const gaugeVal = document.getElementById('gauge-value');
+            const gaugePill = document.getElementById('gauge-pill');
+            gaugeVal.textContent = `${fmtSigned(chg)}/lít`;
+
+            const headline = document.getElementById('verdict-headline');
+            const subtext = document.getElementById('verdict-subtext');
+            const iconBox = document.getElementById('verdict-icon-box');
+
+            if (chg >= 500) {
+                gaugePill.textContent = 'TĂNG MẠNH';
+                gaugePill.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-rose-500/20 text-rose-400 border border-rose-500/40';
+                gaugeVal.className = 'text-2xl sm:text-3xl font-mono font-extrabold text-rose-400 mt-0.5';
+                headline.className = 'text-xl sm:text-3xl font-extrabold tracking-tight text-rose-400 leading-snug';
+                headline.textContent = 'KHẨN CẤP: NÊN ĐỔ ĐẦY BÌNH TRƯỚC 15H THỨ NĂM';
+                subtext.innerHTML = `Áp lực tăng giá rất lớn. Dự kiến Xăng RON95-III bật tăng <strong class="text-rose-400 font-mono">${fmtSigned(chg)}/lít</strong> (${r95.changePct.toFixed(2)}%). Chủ động đổ đầy bình sớm để tránh tăng chi phí.`;
+                iconBox.className = 'w-11 h-11 rounded-2xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400';
+            } else if (chg >= 150) {
+                gaugePill.textContent = 'TĂNG NHẸ';
+                gaugePill.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-amber-500/20 text-amber-400 border border-amber-500/40';
+                gaugeVal.className = 'text-2xl sm:text-3xl font-mono font-extrabold text-amber-400 mt-0.5';
+                headline.className = 'text-xl sm:text-3xl font-extrabold tracking-tight text-amber-400 leading-snug';
+                headline.textContent = 'NÊN ĐỔ ĐẦY BÌNH TRƯỚC 15H THỨ NĂM';
+                subtext.innerHTML = `Giá xăng thế giới duy trì nhịp tăng. Xăng RON95-III dự báo nhích thêm <strong class="text-amber-400 font-mono">${fmtSigned(chg)}/lít</strong>. Nên đổ trước giờ điều hành.`;
+                iconBox.className = 'w-11 h-11 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400';
+            } else if (chg <= -150) {
+                gaugePill.textContent = chg <= -500 ? 'GIẢM MẠNH' : 'GIẢM GIÁ';
+                gaugePill.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40';
+                gaugeVal.className = 'text-2xl sm:text-3xl font-mono font-extrabold text-emerald-400 mt-0.5';
+                headline.className = 'text-xl sm:text-3xl font-extrabold tracking-tight text-emerald-400 leading-snug';
+                headline.textContent = 'NÊN CHỜ SAU 15H THỨ NĂM MỚI ĐỔ XĂNG';
+                subtext.innerHTML = `Thị trường năng lượng hạ nhiệt. Xăng RON95-III dự báo giảm <strong class="text-emerald-400 font-mono">${fmtSigned(chg)}/lít</strong> (${r95.changePct.toFixed(2)}%). Nếu xe còn đủ xăng, hãy chờ sau 15h Thứ Năm.`;
+                iconBox.className = 'w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400';
+            } else {
+                gaugePill.textContent = 'ĐI NGANG';
+                gaugePill.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-cyan-500/20 text-cyan-400 border border-cyan-500/40';
+                gaugeVal.className = 'text-2xl sm:text-3xl font-mono font-extrabold text-cyan-400 mt-0.5';
+                headline.className = 'text-xl sm:text-3xl font-extrabold tracking-tight text-cyan-400 leading-snug';
+                headline.textContent = 'BIẾN ĐỘNG NHẸ — ĐỔ XĂNG BÌNH THƯỜNG';
+                subtext.innerHTML = `Mức điều chỉnh dự kiến rất nhỏ (<strong class="text-cyan-400 font-mono">${fmtSigned(chg)}/lít</strong>). Bạn có thể đổ xăng bình thường theo lịch trình di chuyển.`;
+                iconBox.className = 'w-11 h-11 rounded-2xl bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-400';
+            }
+        }
+
+        // ==================== 7. RENDER 4 THẺ GIÁ + SPARKLINE SVG ====================
+        function buildSparklineSVG(points, strokeColor) {
+            const min = Math.min(...points) - 100;
+            const max = Math.max(...points) + 100;
+            const range = max - min || 1;
+            const w = 120, h = 34;
+            const coords = points.map((v, i) => {
+                const x = (i / (points.length - 1)) * w;
+                const y = h - ((v - min) / range) * (h - 6) - 3;
+                return `${x.toFixed(1)},${y.toFixed(1)}`;
+            }).join(' ');
+
+            return `
+                <svg viewBox="0 0 ${w} ${h}" class="w-full h-9 overflow-visible">
+                    <polyline fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${coords}" />
+                </svg>
+            `;
+        }
+
+        function renderFuelCards() {
+            const grid = document.getElementById('fuel-cards-grid');
+            if (!grid.children.length) {
+                grid.innerHTML = FUELS.map(f => `
+                    <div class="glass-panel glass-panel-hover rounded-3xl p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <div>
+                                    <h3 class="text-sm font-extrabold">${f.name}</h3>
+                                    <span class="text-[10px] text-[var(--text-muted)]">${f.tag}</span>
+                                </div>
+                                <span id="badge-zone-${f.id}" class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 border border-[var(--border-subtle)] text-[var(--text-secondary)]">V1</span>
+                            </div>
+
+                            <div class="mb-2">
+                                <span class="text-[10px] font-mono uppercase text-[var(--text-muted)]">Dự báo kỳ tới</span>
+                                <div id="price-next-${f.id}" class="text-2xl font-mono font-extrabold tracking-tight mt-0.5">0 đ</div>
+                            </div>
+
+                            <div class="flex items-center justify-between text-xs mb-3">
+                                <span class="text-[var(--text-secondary)]">Hiện tại: <strong id="price-now-${f.id}" class="font-mono text-[var(--text-primary)]">0 đ</strong></span>
+                            </div>
+
+                            <div id="chg-pill-${f.id}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-bold border mb-3"></div>
+                        </div>
+
+                        <div>
+                            <div id="spark-${f.id}" class="mb-2"></div>
+                            <div class="flex items-center justify-between text-[10px] font-mono text-[var(--text-muted)] mb-3">
+                                <span>Biên độ:</span>
+                                <span id="bound-${f.id}">0 - 0</span>
+                            </div>
+                            <button type="button" onclick="inspectStructure('${f.id}')" class="w-full py-2 rounded-xl text-xs font-bold border border-[var(--border-subtle)] hover:border-amber-500/60 hover:text-amber-400 transition-all flex items-center justify-center gap-1.5">
+                                <i data-lucide="pie-chart" class="w-3.5 h-3.5"></i>
+                                Bóc tách cơ cấu giá
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+                lucide.createIcons();
+            }
+
+            FUELS.forEach(f => {
+                const item = state.computed[f.id];
+                const isUp = item.predictedChange > 0;
+                const isDown = item.predictedChange < 0;
+
+                document.getElementById(`badge-zone-${f.id}`).textContent = `Vùng ${state.zone}`;
+                document.getElementById(`price-now-${f.id}`).textContent = fmtVND(item.currentPrice);
+
+                const nextEl = document.getElementById(`price-next-${f.id}`);
+                const prevVal = state.prevDisplayedPrices[f.id] ?? item.currentPrice;
+                animateNumber(nextEl, prevVal, item.predictedPrice, 360);
+                state.prevDisplayedPrices[f.id] = item.predictedPrice;
+
+                const pill = document.getElementById(`chg-pill-${f.id}`);
+                pill.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-bold border mb-3 ${
+                    isUp ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                    : isDown ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                    : 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30'
+                }`;
+                pill.textContent = `${isUp ? '▲' : isDown ? '▼' : '•'} ${fmtSigned(item.predictedChange)} (${item.changePct >= 0 ? '+' : ''}${item.changePct.toFixed(2)}%)`;
+
+                const sparkColor = isUp ? '#F43F5E' : isDown ? '#10B981' : '#06B6D4';
+                const sparkPoints = [...item.spark.slice(1), item.predictedPrice];
+                document.getElementById(`spark-${f.id}`).innerHTML = buildSparklineSVG(sparkPoints, sparkColor);
+                document.getElementById(`bound-${f.id}`).textContent = `${new Intl.NumberFormat('vi-VN').format(item.lowBound)} – ${new Intl.NumberFormat('vi-VN').format(item.highBound)} đ`;
+            });
+        }
+
+        function inspectStructure(fuelId) {
+            document.getElementById('structure-fuel-select').value = fuelId;
+            renderStructureChart();
+            document.getElementById('structure-calc-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // ==================== 8. BIỂU ĐỒ TƯƠNG QUAN 2 TRỤC (CHART.JS) ====================
+        function renderCorrelationChart() {
+            const ctx = document.getElementById('correlationChart').getContext('2d');
+            const tf = CHART_SERIES[state.timeframe];
+            const zMul = state.zone === 2 ? 1.02 : 1.0;
+
+            const histPrices = tf[state.chartFuel].map(p => Math.round((p * zMul) / 10) * 10);
+            const forecastPrice = state.computed[state.chartFuel].predictedPrice;
+            const fuelData = [...histPrices, forecastPrice];
+
+            const brentData = [...tf.brent];
+            brentData[brentData.length - 1] = +(74.4 * (1 + state.gasPct / 100)).toFixed(2);
+
+            const isLight = state.theme === 'light';
+            const textColor = isLight ? '#475569' : '#94A3B8';
+            const gridColor = isLight ? 'rgba(15,23,42,0.07)' : 'rgba(148,163,184,0.09)';
+
+            const grad = ctx.createLinearGradient(0, 0, 0, 340);
+            grad.addColorStop(0, 'rgba(245, 158, 11, 0.28)');
+            grad.addColorStop(1, 'rgba(245, 158, 11, 0.0)');
+
+            if (correlationChart) {
+                correlationChart.data.labels = tf.labels;
+                correlationChart.data.datasets[0].label = `${state.chartFuel} (VNĐ/lít)`;
+                correlationChart.data.datasets[0].data = fuelData;
+                correlationChart.data.datasets[0].backgroundColor = grad;
+                correlationChart.data.datasets[1].data = brentData;
+                correlationChart.options.scales.x.ticks.color = textColor;
+                correlationChart.options.scales.yLeft.ticks.color = textColor;
+                correlationChart.options.scales.yLeft.grid.color = gridColor;
+                correlationChart.options.scales.yRight.ticks.color = '#06B6D4';
+                correlationChart.options.plugins.legend.labels.color = textColor;
+                correlationChart.update();
+                return;
+            }
+
+            correlationChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: tf.labels,
+                    datasets: [
+                        {
+                            label: `${state.chartFuel} (VNĐ/lít)`,
+                            data: fuelData,
+                            yAxisID: 'yLeft',
+                            borderColor: '#F59E0B',
+                            backgroundColor: grad,
+                            borderWidth: 2.8,
+                            tension: 0.32,
+                            fill: true,
+                            pointRadius: (c) => c.dataIndex === c.dataset.data.length - 1 ? 6 : 3.5,
+                            pointBackgroundColor: (c) => c.dataIndex === c.dataset.data.length - 1 ? '#F43F5E' : '#F59E0B',
+                            pointBorderColor: '#050811',
+                            pointBorderWidth: 2,
+                            segment: {
+                                borderDash: (c) => c.p1DataIndex === c.chart.data.labels.length - 1 ? [6, 5] : undefined,
+                                borderColor: (c) => c.p1DataIndex === c.chart.data.labels.length - 1 ? '#F43F5E' : '#F59E0B',
+                            }
+                        },
+                        {
+                            label: 'Dầu thô Brent (USD/thùng)',
+                            data: brentData,
+                            yAxisID: 'yRight',
+                            borderColor: '#06B6D4',
+                            borderWidth: 2.2,
+                            tension: 0.32,
+                            pointRadius: 3,
+                            pointBackgroundColor: '#06B6D4',
+                            segment: {
+                                borderDash: (c) => c.p1DataIndex === c.chart.data.labels.length - 1 ? [4, 4] : undefined,
+                            }
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { usePointStyle: true, boxWidth: 8, color: textColor, font: { family: 'Be Vietnam Pro', size: 12, weight: '600' } }
+                        },
+                        tooltip: {
+                            backgroundColor: '#0B1120',
+                            borderColor: 'rgba(245,158,11,0.35)',
+                            borderWidth: 1,
+                            padding: 12,
+                            cornerRadius: 12,
+                            titleFont: { family: 'JetBrains Mono', size: 12 },
+                            bodyFont: { family: 'JetBrains Mono', size: 12 },
+                            callbacks: {
+                                label: (c) => c.datasetIndex === 0 ? ` ${state.chartFuel}: ${fmtVND(c.parsed.y)}` : ` Brent: $${c.parsed.y.toFixed(2)}/thùng`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: textColor, font: { family: 'JetBrains Mono', size: 11 } } },
+                        yLeft: {
+                            type: 'linear', position: 'left',
+                            grid: { color: gridColor },
+                            ticks: { color: textColor, font: { family: 'JetBrains Mono', size: 11 }, callback: (v) => new Intl.NumberFormat('vi-VN').format(v) }
+                        },
+                        yRight: {
+                            type: 'linear', position: 'right',
+                            grid: { drawOnChartArea: false },
+                            ticks: { color: '#06B6D4', font: { family: 'JetBrains Mono', size: 11 }, callback: (v) => '$' + v }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ==================== 9. BIỂU ĐỒ DOUGHNUT CƠ CẤU 1 LÍT XĂNG ====================
+        function renderStructureChart() {
+            const fuelId = document.getElementById('structure-fuel-select').value;
+            const item = state.computed[fuelId];
+            if (!item) return;
+
+            const total = item.predictedPrice;
+            const vat = Math.round(total - total / 1.1);
+            const envTax = item.envTax;
+            const opCost = item.opCost;
+            const preVat = total - vat;
+            const specialTax = Math.round((preVat - envTax - opCost) * item.specialTaxRate);
+            const baseImport = Math.max(0, total - vat - envTax - opCost - specialTax);
+
+            document.getElementById('structure-center-price').textContent = fmtVND(total);
+
+            const parts = [
+                { label: 'Giá cơ sở nhập khẩu / lọc dầu', val: baseImport, color: '#F59E0B' },
+                { label: 'Thuế Bảo vệ môi trường', val: envTax, color: '#10B981' },
+                { label: 'Thuế VAT (10%)', val: vat, color: '#06B6D4' },
+                { label: 'Thuế Tiêu thụ đặc biệt', val: specialTax, color: '#F43F5E' },
+                { label: 'Chi phí kinh doanh & LN định mức', val: opCost, color: '#8B5CF6' }
+            ];
+
+            document.getElementById('structure-breakdown-list').innerHTML = parts.map(p => {
+                const pct = ((p.val / total) * 100).toFixed(1);
+                return `
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${p.color}"></span>
+                            <span class="text-[var(--text-secondary)]">${p.label}</span>
+                        </div>
+                        <div class="font-mono font-bold">
+                            <span>${fmtVND(p.val)}</span>
+                            <span class="text-[var(--text-muted)] text-[11px] ml-1">(${pct}%)</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const ctx = document.getElementById('structureChart').getContext('2d');
+            if (structureChart) {
+                structureChart.data.datasets[0].data = parts.map(p => p.val);
+                structureChart.update();
+                return;
+            }
+
+            structureChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: parts.map(p => p.label),
+                    datasets: [{
+                        data: parts.map(p => p.val),
+                        backgroundColor: parts.map(p => p.color),
+                        borderWidth: 2,
+                        borderColor: '#050811',
+                        hoverOffset: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0B1120',
+                            padding: 10,
+                            cornerRadius: 10,
+                            bodyFont: { family: 'JetBrains Mono', size: 12 },
+                            callbacks: { label: (c) => ` ${fmtVND(c.parsed)}` }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ==================== 10. CÔNG CỤ TÍNH CHI PHÍ ĐỔ XĂNG ====================
+        function switchCalcMode(mode) {
+            state.calcMode = mode;
+            const t1 = document.getElementById('tab-tank');
+            const t2 = document.getElementById('tab-trip');
+            const p1 = document.getElementById('calc-panel-tank');
+            const p2 = document.getElementById('calc-panel-trip');
+
+            if (mode === 'tank') {
+                t1.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition-all';
+                t2.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-[var(--text-secondary)] transition-all';
+                p1.classList.remove('hidden');
+                p2.classList.add('hidden');
+            } else {
+                t2.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition-all';
+                t1.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-[var(--text-secondary)] transition-all';
+                p2.classList.remove('hidden');
+                p1.classList.add('hidden');
+            }
+            updateCalculator();
+        }
+
+        function setVehiclePreset(liters, btnEl) {
+            document.getElementById('calc-liters').value = liters;
+            document.querySelectorAll('.veh-btn').forEach(b => {
+                b.className = 'veh-btn p-2.5 rounded-xl border border-[var(--border-subtle)] hover:border-amber-500/50 text-center transition-all';
+            });
+            if (btnEl) {
+                btnEl.className = 'veh-btn p-2.5 rounded-xl border border-amber-500 bg-amber-500/15 text-center transition-all';
+            }
+            updateCalculator();
+        }
+
+        function updateCalculator() {
+            const fuelId = document.getElementById('calc-fuel').value;
+            const item = state.computed[fuelId];
+            if (!item) return;
+
+            let liters = 0;
+            if (state.calcMode === 'tank') {
+                liters = parseFloat(document.getElementById('calc-liters').value) || 0;
+                document.getElementById('calc-liters-display').textContent = `${liters.toFixed(1)} lít`;
+            } else {
+                const km = Math.max(0, parseFloat(document.getElementById('calc-km').value) || 0);
+                const rate = Math.max(0, parseFloat(document.getElementById('calc-rate').value) || 0);
+                liters = (km / 100) * rate;
+            }
+
+            const costNow = liters * item.currentPrice;
+            const costNext = liters * item.predictedPrice;
+            const diff = costNext - costNow;
+
+            document.getElementById('res-cost-now').textContent = fmtVND(costNow);
+            document.getElementById('res-cost-next').textContent = fmtVND(costNext);
+            document.getElementById('res-liters-note').textContent = `${liters.toFixed(1)} lít • ${fuelId}`;
+
+            const diffCard = document.getElementById('res-diff-card');
+            const diffTitle = document.getElementById('res-diff-title');
+            const diffVal = document.getElementById('res-cost-diff');
+            const diffHint = document.getElementById('res-diff-hint');
+
+            diffVal.textContent = fmtSigned(diff);
+            if (diff > 0) {
+                diffCard.className = 'p-4 rounded-2xl bg-rose-500/15 border border-rose-500/40';
+                diffTitle.className = 'block text-[11px] font-mono text-rose-400 font-bold';
+                diffTitle.textContent = 'TỐN THÊM NẾU ĐỢI';
+                diffVal.className = 'block text-xl font-mono font-extrabold text-rose-400 mt-1';
+                diffHint.className = 'text-[11px] text-rose-300/80';
+                diffHint.textContent = 'Đổ trước 15h Thứ Năm lợi hơn';
+            } else if (diff < 0) {
+                diffCard.className = 'p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/40';
+                diffTitle.className = 'block text-[11px] font-mono text-emerald-400 font-bold';
+                diffTitle.textContent = 'TIẾT KIỆM NẾU ĐỢI';
+                diffVal.className = 'block text-xl font-mono font-extrabold text-emerald-400 mt-1';
+                diffHint.className = 'text-[11px] text-emerald-300/80';
+                diffHint.textContent = 'Chờ sau 15h Thứ Năm có lợi';
+            } else {
+                diffCard.className = 'p-4 rounded-2xl bg-cyan-500/15 border border-cyan-500/40';
+                diffTitle.className = 'block text-[11px] font-mono text-cyan-400 font-bold';
+                diffTitle.textContent = 'KHÔNG ĐỔI';
+                diffVal.className = 'block text-xl font-mono font-extrabold text-cyan-400 mt-1';
+                diffHint.className = 'text-[11px] text-cyan-300/80';
+                diffHint.textContent = 'Đổ lúc nào cũng như nhau';
+            }
+        }
+
+        // ==================== 11. BẢNG BACKTESTING 8 KỲ ====================
+        function renderBacktestTable() {
+            const tbody = document.getElementById('backtest-tbody');
+            tbody.innerHTML = BACKTEST_DATA.map(row => {
+                const err = Math.abs(row.pred - row.actual);
+                const acc = Math.max(82, Math.min(99.5, 100 - (err / 20000) * 100 * 12)).toFixed(1);
+                return `
+                    <tr class="hover:bg-white/5 transition-colors">
+                        <td class="py-3.5 px-4 font-bold">${row.date}</td>
+                        <td class="py-3.5 px-4 text-xs text-[var(--text-secondary)] font-sans font-semibold">${row.product}</td>
+                        <td class="py-3.5 px-4 text-right ${row.pred >= 0 ? 'text-rose-400' : 'text-emerald-400'}">${fmtSigned(row.pred)}</td>
+                        <td class="py-3.5 px-4 text-right font-bold ${row.actual >= 0 ? 'text-rose-400' : 'text-emerald-400'}">${fmtSigned(row.actual)}</td>
+                        <td class="py-3.5 px-4 text-right text-amber-400">±${err} đ</td>
+                        <td class="py-3.5 px-4">
+                            <div class="flex items-center gap-2">
+                                <div class="flex-1 h-1.5 rounded-full bg-slate-700/50 overflow-hidden">
+                                    <div class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-cyan-400" style="width:${acc}%"></div>
+                                </div>
+                                <span class="text-xs font-bold text-emerald-400 w-11 text-right">${acc}%</span>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ==================== 12. ĐIỀU KHIỂN TƯƠNG TÁC & KỊCH BẢN ====================
+        function setZone(z) {
+            state.zone = z;
+            const b1 = document.getElementById('btn-zone-1');
+            const b2 = document.getElementById('btn-zone-2');
+            b1.className = z === 1 ? 'px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-amber-500 text-slate-950 shadow' : 'px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-[var(--text-secondary)] hover:text-[var(--text-primary)]';
+            b2.className = z === 2 ? 'px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-amber-500 text-slate-950 shadow' : 'px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-[var(--text-secondary)] hover:text-[var(--text-primary)]';
+            syncAll();
+        }
+
+        function setBog(val) {
+            state.bog = val;
+            document.querySelectorAll('.bog-btn').forEach(btn => {
+                const active = parseInt(btn.dataset.bog, 10) === val;
+                btn.className = active
+                    ? 'bog-btn px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-all bg-amber-500/20 border-amber-500/60 text-amber-400 shadow-sm'
+                    : 'bog-btn px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-all border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-amber-500/40';
+            });
+            syncAll();
+        }
+
+        function setChartFuel(fuelId) {
+            state.chartFuel = fuelId;
+            document.querySelectorAll('.cf-btn').forEach(b => {
+                b.className = b.dataset.cf === fuelId
+                    ? 'cf-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition-all'
+                    : 'cf-btn px-3 py-1.5 rounded-lg text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all';
+            });
+            renderCorrelationChart();
+        }
+
+        function setTimeframe(tf) {
+            state.timeframe = tf;
+            document.querySelectorAll('.tf-btn').forEach(b => {
+                b.className = b.dataset.tf === tf
+                    ? 'tf-btn px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold bg-cyan-500/20 text-cyan-400 border border-cyan-500/40 transition-all'
+                    : 'tf-btn px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold text-[var(--text-secondary)] transition-all';
+            });
+            renderCorrelationChart();
+        }
+
+        function applyScenario(key) {
+            const presets = {
+                real:        { gas: 2.6, oil: 1.9, fx: 25450, msg: 'Đã khôi phục dữ liệu thị trường thực tế' },
+                geopolitics: { gas: 8.2, oil: 7.5, fx: 25650, msg: 'Kịch bản: Căng thẳng địa chính trị (+8%)' },
+                opec:        { gas: -7.0, oil: -6.4, fx: 25300, msg: 'Kịch bản: OPEC+ tăng sản lượng (-7%)' },
+                fx:          { gas: 1.5, oil: 1.2, fx: 26350, msg: 'Kịch bản: Tỷ giá USD/VND tăng nóng (26,350đ)' }
+            };
+            const p = presets[key];
+            state.gasPct = p.gas;
+            state.oilPct = p.oil;
+            state.fx = p.fx;
+            document.getElementById('slider-gas').value = p.gas;
+            document.getElementById('slider-oil').value = p.oil;
+            document.getElementById('slider-fx').value = p.fx;
+            syncAll();
+            showToast(p.msg, 'info');
+        }
+
+        function updateSliderLabels() {
+            const g = document.getElementById('val-gas');
+            const o = document.getElementById('val-oil');
+            const f = document.getElementById('val-fx');
+
+            g.textContent = `${state.gasPct > 0 ? '+' : ''}${state.gasPct.toFixed(1)}%`;
+            g.className = `font-mono text-xs font-bold px-2 py-0.5 rounded ${state.gasPct > 0 ? 'bg-rose-500/15 text-rose-400' : state.gasPct < 0 ? 'bg-emerald-500/15 text-emerald-400' : 'bg-slate-500/20 text-slate-400'}`;
+
+            o.textContent = `${state.oilPct > 0 ? '+' : ''}${state.oilPct.toFixed(1)}%`;
+            o.className = `font-mono text-xs font-bold px-2 py-0.5 rounded ${state.oilPct > 0 ? 'bg-rose-500/15 text-rose-400' : state.oilPct < 0 ? 'bg-emerald-500/15 text-emerald-400' : 'bg-slate-500/20 text-slate-400'}`;
+
+            f.textContent = fmtVND(state.fx);
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            if (state.theme === 'dark') {
+                state.theme = 'light';
+                html.classList.remove('dark');
+                html.classList.add('light');
+                document.getElementById('theme-icon-sun').classList.remove('hidden');
+                document.getElementById('theme-icon-moon').classList.add('hidden');
+                document.getElementById('theme-label').textContent = 'Pearl Light';
+            } else {
+                state.theme = 'dark';
+                html.classList.remove('light');
+                html.classList.add('dark');
+                document.getElementById('theme-icon-moon').classList.remove('hidden');
+                document.getElementById('theme-icon-sun').classList.add('hidden');
+                document.getElementById('theme-label').textContent = 'Obsidian';
+            }
+            renderCorrelationChart();
+        }
+
+        function setChannel(ch) {
+            state.channel = ch;
+            const input = document.getElementById('sub-input');
+            const bTg = document.getElementById('ch-telegram');
+            const bEm = document.getElementById('ch-email');
+            if (ch === 'telegram') {
+                input.placeholder = 'Nhập @username Telegram của bạn...';
+                bTg.className = 'px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-cyan-500/20 text-cyan-400 border border-cyan-500/50 transition-all';
+                bEm.className = 'px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all';
+            } else {
+                input.placeholder = 'Nhập địa chỉ Email của bạn...';
+                bEm.className = 'px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-amber-500/20 text-amber-400 border border-amber-500/50 transition-all';
+                bTg.className = 'px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all';
+            }
+        }
+
+        function handleSubscribe(e) {
+            e.preventDefault();
+            const input = document.getElementById('sub-input');
+            const val = input.value.trim();
+            if (!val) return;
+            const chName = state.channel === 'telegram' ? 'Telegram Bot' : 'Email';
+            showToast(`Đã kích hoạt cảnh báo 08:00 sáng Thứ Năm qua ${chName} tới "${val}"!`, 'success');
+            input.value = '';
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const border = type === 'success' ? 'border-emerald-500/50 text-emerald-300' : 'border-amber-500/50 text-amber-300';
+            toast.className = `toast-enter pointer-events-auto glass-panel ${border} rounded-2xl p-4 shadow-2xl flex items-start gap-3 text-xs font-semibold`;
+            toast.innerHTML = `
+                <i data-lucide="${type === 'success' ? 'check-circle-2' : 'sparkles'}" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                <span class="leading-relaxed">${message}</span>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons();
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(10px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3800);
+        }
+
+        // ==================== 13. ĐỒNG BỘ TOÀN HỆ THỐNG ====================
+        function syncAll() {
+            updateSliderLabels();
+            computeAll();
+            renderHeroVerdict();
+            renderFuelCards();
+            renderCorrelationChart();
+            renderStructureChart();
+            updateCalculator();
+        }
+
+        // Gắn sự kiện cho 3 thanh trượt
+        document.getElementById('slider-gas').addEventListener('input', (e) => {
+            state.gasPct = parseFloat(e.target.value);
+            syncAll();
+        });
+        document.getElementById('slider-oil').addEventListener('input', (e) => {
+            state.oilPct = parseFloat(e.target.value);
+            syncAll();
+        });
+        document.getElementById('slider-fx').addEventListener('input', (e) => {
+            state.fx = parseInt(e.target.value, 10);
+            syncAll();
+        });
+
+        // Khởi chạy toàn bộ ứng dụng khi trang tải xong
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            initTicker();
+            initHeroCanvas();
+            updateCountdown();
+            setInterval(updateCountdown, 1000);
+            renderBacktestTable();
+            syncAll();
+        });
+    </script>
+</body>
+</html>
